@@ -21,6 +21,8 @@ export const withQuery = (path, query) => {
 };
 
 export const adminRoutes = {
+  behaviour: (query) => withQuery("/analytics/behaviour", query),
+  analytics: (query) => withQuery("/analytics", query),
   overview: (query) => withQuery("/overview", query),
   users: (query) => withQuery("/users", query),
   user: (id) => `/users/${id}`,

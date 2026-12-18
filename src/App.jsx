@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import BehaviourAnalytics from "./components/analytics/BehaviourAnalytics";
 import { createPortal } from "react-dom";
 import {
   Area,
@@ -48,6 +49,7 @@ import {
 
 const tabs = [
   ["overview", "Overview", LayoutDashboard],
+  ["analytics", "Analytics", Activity],
   ["users", "Users", Users],
   ["payments", "Payments", CreditCard],
   ["plans", "Plans", Settings2],
@@ -152,7 +154,12 @@ export default function App() {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || payload.success === false) {
-      throw new Error(payload.message || `Request failed with ${response.status}`);
+      if (response.status === 404 && path.split("?")[0].startsWith("/analytics")) {
+        throw new Error("The selected backend does not have the analytics endpoint. Check the API URL or deploy the updated backend.");
+      }
+      const error = new Error(payload.message || `Request failed with ${response.status}`);
+      error.retryAfter = Number(response.headers.get("Retry-After")) || 0;
+      throw error;
     }
     return unwrap(payload);
   }, [adminKey, baseUrl]);
@@ -164,6 +171,7 @@ export default function App() {
 
   const View = {
     overview: OverviewView,
+    analytics: BehaviourAnalytics,
     users: UsersView,
     payments: PaymentsView,
     plans: PlansView,
@@ -197,6 +205,7 @@ export default function App() {
           <div>
             <p className="eyebrow">{
               activeTab === "overview" ? greeting()
+                : activeTab === "analytics" ? "Website activity"
                 : activeTab === "users" ? "Directory"
                   : activeTab === "payments" ? "Commerce"
                     : activeTab === "plans" ? "Catalog"
